@@ -57,7 +57,7 @@ variable should follow the same conventions."
                  (const bar) (integer :tag "width of cursor"))
           (const :tag "display a horizontal bar cursor with default height" hbar)
           (cons  :tag "display a horizontal bar cursor with given height"
-                 (const hbar (integer :tag "height of cursor")))))
+                 (const hbar) (integer :tag "height of cursor"))))
 
 ;;;###autoload
 (defcustom modalka-excluded-modes nil
