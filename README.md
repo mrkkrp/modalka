@@ -12,17 +12,20 @@
 * [Usage](#usage)
   * [How to define translations](#how-to-define-translations)
   * [How to activate the minor mode](#how-to-activate-the-minor-mode)
-  * [Change the cursor shape for visual feedback](#change-cursor-shape-for-visual-feedback)
+  * [Change the cursor shape for visual feedback](#change-the-cursor-shape-for-visual-feedback)
 * [Customization](#customization)
 * [Other solutions](#other-solutions)
   * [Evil](#evil)
+  * [Meow](#meow)
   * [Control Mode](#control-mode)
   * [God Mode](#god-mode)
+  * [Devil](#devil)
   * [RYO Modal](#ryo-modal)
+  * [Bray](#bray)
+  * [Modaled](#modaled)
   * [Boon](#boon)
-  * [Fingers](#fingers)
   * [Xah Fly Keys](#xah-fly-keys)
-  * [Ergoemacs Mode](#ergoemacs-mode)
+  * [Helix and Kakoune emulations](#helix-and-kakoune-emulations)
 * [License](#license)
 
 ## What is this?
@@ -45,12 +48,25 @@ operation:
 
 * Modalka does not provide new commands for editing.
 
+* Modalka does not support several states: there is only the normal mode,
+  which is either on or off. This is by design: since the normal mode only
+  translates keys, a single state is enough.
+
 ### Why should I use it then?
 
 Modal editing is more efficient, but most importantly, it is better for
 health. This package allows its users to switch from tiring `Ctrl`-based key
 combinations to editing through normal typing. The transition can be gradual
 and the user can define their own layout.
+
+Modalka is also minimal and robust. It is about 180 lines of code and
+depends on nothing but Emacs itself. A translated key is bound to the very
+command that the target key runs in the current buffer, so bindings that
+depend on the major mode are picked up automatically, prefix keys such as
+`C-x` can be translated, and `describe-key`, `which-key`, and the like
+show the real command. Translations take precedence over the key maps of
+all minor modes and of the major mode, they work with input methods, and
+the package comes with a test suite.
 
 ## Installation
 
@@ -130,7 +146,8 @@ for prefix keys, too:
 With this translation `x C-s` saves the buffer. Since the actual key runs
 the target command directly, `this-command`, `describe-key`, `which-key`,
 and the like see that command and not a wrapper around it. Translations to
-keys that are not bound do nothing.
+keys that are not bound do nothing. Keys that you have not translated keep
+their usual meaning in `modalka-mode`, so letters still insert themselves.
 
 If you want to bind a command in `modalka-mode` without performing a
 keybinding translation, remember that `modalka-mode` has an associated key
@@ -212,61 +229,108 @@ customization interface to customize Modalka-related variables like this:
 ## Other solutions
 
 In this section I describe other solutions and compare them with this
-package. Some of the solutions are quite popular, others are almost not
-used. I attempt to guess why it is so and why Modalka may be worth trying
-out.
+package. Most of them do more than Modalka: they bring their own layouts,
+editing commands, or states. I try to show what that costs and why
+Modalka may be worth trying out.
 
 ### Evil
 
 Emulation of the Vi-style modal editing for Emacs is provided by several
-different packages, but the most advanced is [Evil][evil]. What's wrong with
-it? Emacs is very flexible and can be Vi, with some effort, but Emacs is not
-Vi. Emacs has different keybindings for movement, etc. that permeate its
-whole ecosystem. Once `evil-mode` is used to edit text, one needs to either
-accept that text editing is done with a set of key bindings that differs
-from everything else, or to try to convert Emacs further. To convert Emacs
-further one needs more bridge packages: `evil-org`, `evil-smartparens`, etc.
-The sort of conversion can never be fully complete. Evil by itself is fairly
-complex and hooks deep into Emacs internals. It can cause incompatibilities
-with other packages. It also makes it harder to hack Emacs.
+different packages, including the built-in Viper, but the most advanced is
+[Evil][evil]. What's wrong with it? Emacs is very flexible and can be Vi,
+with some effort, but Emacs is not Vi. Emacs has different keybindings for
+movement, etc. that permeate its whole ecosystem. Once `evil-mode` is used
+to edit text, one needs to either accept that text editing is done with a
+set of key bindings that differs from everything else, or to try to
+convert Emacs further. To convert Emacs further one needs more bridge
+packages: `evil-collection`, which alone covers more than 200 modes,
+`evil-org`, etc. The sort of conversion can never be fully complete. Evil
+by itself is fairly complex and hooks deep into Emacs internals. It can
+cause incompatibilities with other packages. It also makes it harder to
+hack Emacs.
+
+### Meow
+
+[Meow][meow] is the most popular of the modal editing packages that
+appeared after Modalka. Like Modalka, it comes without a default layout,
+but that is where the similarity ends. Meow is about 8,000 lines of code,
+more than 40 times the size of Modalka. It has five states (normal,
+insert, motion, keypad, and beacon), more than a hundred commands built
+around Kakoune-style selections, its own system of text objects, numbered
+hints for extending selections, a state for batch editing with keyboard
+macros, a cheat sheet, a tutorial, and shims for about twenty packages and
+Emacs features, from Company and Corfu to Magit and Ediff. Its keypad
+re-implements prefix keys so that `SPC x f` runs `C-x C-f`—something that
+Modalka gets from a single translation. Some of this is clever, but I doubt
+that most users need it, and every extra piece is something to learn and
+something that can break when other packages change. The shims show that
+Meow is on the same path as Evil: the more it replaces, the more it has to
+patch.
+
+Meow can bind a key to another key, e.g. `("n" . "C-n")`, but even this
+basic feature is weaker than in Modalka:
+
+* Every such binding runs a generated wrapper command, so `describe-key`
+  shows a command like `meow-dispatch_3` instead of `next-line`.
+
+* By default, a key bound to a prefix key such as `C-x` enters Meow's
+  keypad instead of acting as a real prefix key.
+
+* In the normal state, letters that you have not bound do nothing. With
+  Modalka they keep their usual meaning, which makes a gradual transition
+  easier.
+
+Modalka takes the opposite approach: it does one thing, translating keys,
+and leaves the rest to Emacs and to you. If you already know the standard
+Emacs bindings, you don't need a new editing model on top of them, only
+single keys for the commands that you use most.
 
 ### Control Mode
 
-[Control Mode][control-mode] is essentially a hack. From my experience it
-has the following flaws:
-
-* If one works with overlays that have local key maps this mode cannot
-  handle it. One needs to disable it to interact with the overlays (packages
-  that implement text folding are an example of that).
-
-* If a minor mode is activated when `control-mode` is already enabled, it
-  cannot catch this change and adapt. One needs to turn `control-mode` off
-  and then reactivate it or to run a special command that re-generates the
-  key bindings.
-
-* Generalizing the previous points, in Emacs, a given combination of keys
-  may have different meanings depending on the situation. The automatic
-  generation of key bindings that `control-mode` uses fixes keybindings
-  every time and thus causes all sorts of problems.
-
-* Control mode generates more key bindings than necessary, replacing key
-  bindings that should not be used in the normal mode.
+[Control Mode][control-mode] generates its key bindings once, when it is
+enabled, by turning the `C-` and `M-` bindings that are active at that
+moment into bindings without modifiers. The result goes stale as soon as a
+minor mode is enabled, a key map changes, or point moves into an overlay
+with its own key map. It also replaces bindings that should not be
+touched: for example, `C-f` ends up running `forward-sexp`. The package
+has not been updated since 2016, and in Emacs 31 it fails to start unless
+`kmacro` has already been loaded.
 
 ### God Mode
 
-[God Mode][god-mode] can be considered an improvement on `control-mode`.
-However, compared to Modalka, God Mode has certain downsides:
+[God Mode][god-mode] can be considered an improvement on `control-mode`:
+it looks up the target of a key every time the key is pressed, so it does
+not go stale. However, compared to Modalka, God Mode has certain
+downsides:
 
 * Design decisions are made for you. You can change something (because it's
   Emacs), but forming the entire key map is not meant to be done by the
   user.
 
-* The implementation is far more hairy without additional benefits.
+* The implementation is far more involved. God Mode reads key sequences
+  itself and every key in its map runs `god-mode-self-insert`, so even
+  `describe-key` needs a replacement. What you get in return is access to
+  all existing `C-` and `M-` bindings without any configuration.
+
+* Its key map is an ordinary minor mode map, so whether it wins over other
+  minor modes depends on the load order. `modalka-map` always takes
+  precedence over minor and major mode maps.
 
 * Unlike Modalka, God Mode doesn't work with input methods.
 
 * You don't need to write hooks to change the shape of the cursor according
   to the current mode with Modalka; it handles this for you.
+
+### Devil
+
+[Devil][devil] is not a modal editing package. It turns the comma into a
+leader key that translates the keys that follow into `Ctrl` and `Meta`
+combinations, e.g. `, x , f` becomes `C-x C-f`. The rules are customizable
+string substitutions and the result is looked up as you type, so
+mode-specific bindings work. However, every modifier turns into one or two
+extra key presses: `, x , f` is four keys for `C-x C-f` and `, m x` is
+three keys for `M-x`. With Modalka, frequent commands get single keys
+instead.
 
 ### RYO Modal
 
@@ -296,39 +360,77 @@ to Modalka, it has certain downsides:
 
 * It doesn't work with input methods.
 
+### Bray
+
+[Bray][bray] is the package closest to Modalka in spirit: a blank slate
+without a layout or editing commands, which also puts its key maps in
+`emulation-mode-map-alists`. Instead of one normal mode, it lets you
+define any number of states, each with its own key maps, cursor, and
+hooks, and it turns the input method off in states that are not meant for
+typing. It is about four times the size of Modalka and requires Emacs 29.1
+or later. More importantly, Bray doesn't translate keys: you bind commands
+directly. Every command has to be bound by hand, a key like `C-c C-c`
+whose meaning depends on the major mode needs a separate binding in every
+mode, and a prefix key such as `C-c` can only be bound to a fixed key map,
+which misses what the current major mode puts under it. [Meep][meep], by
+the same author, is a large collection of editing commands with an
+example layout meant to be used with Bray.
+
+### Modaled
+
+[Modaled][modaled] is inspired by Modalka, Evil, and Meow. It also comes
+without key bindings and lets you define several states, each one a minor
+mode with its own key map and cursor. Like Bray, it binds commands. Its
+`:inherit` option copies the binding of a key from another key map, but
+only once, when you define it, so later changes and bindings that depend
+on the buffer are not picked up. Modaled doesn't handle input methods.
+
 ### Boon
 
-[Boon][boon] is a package for modal editing with emphasis on ergonomics.
-This package gives you a complete implementation of a modal editing system
-similar to Vi. It may take some time to learn it and I'm not entirely sure
-it will make much difference. Modal editing is easier, but ergonomic layout
-in the normal mode is somewhat optional for most people. I value
-compatibility with the Emacs ecosystem more.
+[Boon][boon] is a complete modal editing system with emphasis on
+ergonomics. It borrows Vi's grammar of operators and text objects, but not
+its keys: movement is on the right hand, editing is on the left, and there
+are versions of the layout for Qwerty, Qwertz, Colemak, Dvorak, and
+Workman. Boon respects Emacs conventions where it can, e.g. `x` acts as
+`C-x`, but it decides the layout for you, brings its own commands, and
+depends on several third-party packages. It may take some time to learn it
+and I'm not entirely sure it will make much difference. Modal editing is
+easier, but ergonomic layout in the normal mode is somewhat optional for
+most people.
 
-### Fingers
-
-[Fingers][fingers] is another attempt at ergonomic modal editing. The same
-thoughts that have been said regarding Boon can be repeated here. The
-differences between these packages are not very significant except for the
-fact that Fingers is optimized for the *Workman* keyboard layout.
+[Fingers][fingers] was a similar package tuned for the *Workman* layout.
+It has not been updated since 2016 and does not load in Emacs 31 without
+the obsolete `cl` library.
 
 ### Xah Fly Keys
 
-[Xah Fly Keys][xah-fly-keys] is a package for ergonomic modal editing
-optimized for *Dvorak*. It's rather big compared to Boon and Fingers. If you
-look at source code you'll see that it has a peculiar collection of editing
-primitives. For example one can capitalize text, skipping words like “and”,
-“to”, “or”, etc.—functionality that is rarely found in this sort of a
-package. A good dose of Unicode support is guaranteed, too.
+[Xah Fly Keys][xah-fly-keys] is a package for ergonomic modal editing with
+a predefined layout based on how often commands are used. The layout was
+originally designed for *Dvorak*, but the package now translates it to
+about 25 keyboard layouts and uses QWERTY by default. It is distributed via
+NonGNU ELPA, not MELPA. If you look at source code you'll see that it has
+a peculiar collection of editing primitives. For example one can
+capitalize text, skipping words like “and”, “to”, “or”, etc.—functionality
+that is rarely found in this sort of a package. A good dose of Unicode
+support is guaranteed, too.
 
-### Ergoemacs Mode
+### Helix and Kakoune emulations
 
-According to the authors, [Ergoemacs Mode][ergoemacs-mode] supports modal
-editing and can even emulate `god-mode`. And that's not all:
+Selection-first editing in the style of Kakoune and Helix is available in
+[helix-mode][helix-mode], [Hel][hel], and the older [kakoune.el][kakoune],
+which is built on RYO Modal and has not been updated since 2023. These
+packages give you a ready-made layout and their own commands. Hel goes as
+far as implementing its own multiple cursors, and its author says that it
+can be used without knowing Emacs key bindings at all. What I said about
+Boon applies here as well, with the extra caveat that you adopt the key
+bindings of another editor.
 
-> You can either define your own modal keymap, or tell `ergoemacs-mode` that
-> the keyboard layout is the same as the current layout, but with Alt (or
-> control pressed, or swapped, or any sort of other key combination).
+Finally, some tools are often mentioned next to modal editing packages,
+but they solve a different problem. `repeat-mode`, which is built into
+Emacs, lets you repeat a command with the last key of its binding, e.g.
+`C-x o o o`, until you press any other key. [Hydra][hydra] and Transient,
+which is also built in, give you menus of related commands. They
+complement modal editing rather than replace it.
 
 ## License
 
@@ -337,11 +439,19 @@ Copyright © 2015–present Mark Karpov
 Distributed under GNU GPL, version 3.
 
 [my-setup]: https://github.com/mrkkrp/nixos-config/blob/1125b8f3bd0858c5674bec00576fc3ce7067edc2/pkgs/emacs/mk-packages.el#L656-L779
-[evil]: https://gitorious.org/evil
+[evil]: https://github.com/emacs-evil/evil
+[meow]: https://github.com/meow-edit/meow
 [control-mode]: https://github.com/stephendavidmarsh/control-mode
-[god-mode]: https://github.com/chrisdone/god-mode
+[god-mode]: https://github.com/emacsorphanage/god-mode
+[devil]: https://github.com/susam/devil
 [ryo-modal]: https://github.com/Kungsgeten/ryo-modal
+[bray]: https://codeberg.org/ideasman42/emacs-bray
+[meep]: https://codeberg.org/ideasman42/emacs-meep
+[modaled]: https://github.com/DCsunset/modaled
 [boon]: https://github.com/jyp/boon
 [fingers]: https://github.com/fgeller/fingers.el
 [xah-fly-keys]: https://github.com/xahlee/xah-fly-keys
-[ergoemacs-mode]: https://github.com/ergoemacs/ergoemacs-mode
+[helix-mode]: https://github.com/mgmarlow/helix-mode
+[hel]: https://github.com/helheim-emacs/hel
+[kakoune]: https://github.com/jmorag/kakoune.el
+[hydra]: https://github.com/abo-abo/hydra
