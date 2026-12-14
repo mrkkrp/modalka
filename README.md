@@ -336,7 +336,7 @@ Copyright © 2015–present Mark Karpov
 
 Distributed under GNU GPL, version 3.
 
-[my-setup]: https://github.com/mrkkrp/nixos-config/blob/b8b20c8868c8902fb342d7a5ba638dd610b6019c/imports/emacs/mk-packages.el#L627-L750
+[my-setup]: https://github.com/mrkkrp/nixos-config/blob/1125b8f3bd0858c5674bec00576fc3ce7067edc2/pkgs/emacs/mk-packages.el#L656-L779
 [evil]: https://gitorious.org/evil
 [control-mode]: https://github.com/stephendavidmarsh/control-mode
 [god-mode]: https://github.com/chrisdone/god-mode
