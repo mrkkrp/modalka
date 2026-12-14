@@ -18,6 +18,7 @@
   * [Evil](#evil)
   * [Control Mode](#control-mode)
   * [God Mode](#god-mode)
+  * [RYO Modal](#ryo-modal)
   * [Boon](#boon)
   * [Fingers](#fingers)
   * [Xah Fly Keys](#xah-fly-keys)
@@ -267,6 +268,34 @@ However, compared to Modalka, God Mode has certain downsides:
 * You don't need to write hooks to change the shape of the cursor according
   to the current mode with Modalka; it handles this for you.
 
+### RYO Modal
+
+[RYO Modal][ryo-modal] is inspired by Modalka and, like it, comes without
+predefined key bindings. On top of that it offers keyword arguments for
+chaining commands (`:first`, `:then`), leaving the normal mode after a
+command (`:exit`), and binding keys only in certain major modes (`:mode`),
+as well as integration with Hydra and `use-package` and a command that
+repeats the last command run through its key map. If you want these
+features out of the box, RYO Modal may suit you better. However, compared
+to Modalka, it has certain downsides:
+
+* When the target of a binding is a key, RYO Modal looks up its command
+  once, at definition time. Later changes to the target binding are not
+  picked up, keys that are bound only by a major mode, such as `C-c C-c`,
+  cannot be translated, and translating a prefix key such as `C-x` signals
+  an error. Modalka resolves translations on every key press in the current
+  buffer.
+
+* Bindings that use keyword arguments run a generated wrapper command, so
+  `this-command` and the tools that rely on it see the wrapper rather than
+  the actual command.
+
+* Whether its bindings win over those of other minor modes depends on the
+  load order and on whether `:mode` bindings apply in the buffer.
+  `modalka-map` always takes precedence over minor and major mode maps.
+
+* It doesn't work with input methods.
+
 ### Boon
 
 [Boon][boon] is a package for modal editing with emphasis on ergonomics.
@@ -311,6 +340,7 @@ Distributed under GNU GPL, version 3.
 [evil]: https://gitorious.org/evil
 [control-mode]: https://github.com/stephendavidmarsh/control-mode
 [god-mode]: https://github.com/chrisdone/god-mode
+[ryo-modal]: https://github.com/Kungsgeten/ryo-modal
 [boon]: https://github.com/jyp/boon
 [fingers]: https://github.com/fgeller/fingers.el
 [xah-fly-keys]: https://github.com/xahlee/xah-fly-keys
