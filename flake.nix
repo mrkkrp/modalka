@@ -6,5 +6,6 @@
     emacs-package-flake.lib.mkOutputs {
       name = "modalka";
       srcDir = ./.;
+      doErt = true;
     };
 }
