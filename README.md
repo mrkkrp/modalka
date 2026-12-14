@@ -118,13 +118,18 @@ Here are the versions that wrap their arguments with `kbd`:
 
 Using these functions it's easy to set up a translation map.
 
-Note that the target key binding cannot be a prefix key:
+A translation is resolved every time the key is pressed, so the actual key
+runs whatever the target key is bound to in the current buffer. This works
+for prefix keys, too:
 
 ```emacs-lisp
-(modalka-define-kbd "x" "C-x") ;; will not work
+(modalka-define-kbd "x" "C-x")
 ```
 
-Translations involving prefix keys will be ignored.
+With this translation `x C-s` saves the buffer. Since the actual key runs
+the target command directly, `this-command`, `describe-key`, `which-key`,
+and the like see that command and not a wrapper around it. Translations to
+keys that are not bound do nothing.
 
 If you want to bind a command in `modalka-mode` without performing a
 keybinding translation, remember that `modalka-mode` has an associated key
@@ -132,14 +137,6 @@ map called `modalka-map`. So you can do the following:
 
 ```emacs-lisp
 (define-key modalka-map (kbd "Q") #'my-command)
-```
-
-Using this approach it is possible to remap a prefix key like this:
-
-```emacs-lisp
-(define-key modalka-map "x" ctl-x-map)
-(define-key ctl-x-map (kbd "e") #'eval-last-sexp)
-(define-key ctl-x-map (kbd "s") #'save-buffer)
 ```
 
 `modalka-map` is registered in `emulation-mode-map-alists`, which means that

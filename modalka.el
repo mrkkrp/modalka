@@ -81,25 +81,29 @@ bindings of all other minor modes and of the major mode.")
 
 (add-to-list 'emulation-mode-map-alists 'modalka--emulation-alist)
 
+(defun modalka--target-binding (target-key)
+  "Return the binding of TARGET-KEY for use as a translation.
+
+If TARGET-KEY is unbound, return `ignore' named after TARGET-KEY so
+that the translated key neither falls through to other key maps nor
+looks anonymous in tools like `which-key'."
+  (let ((binding (key-binding target-key nil t)))
+    (if (memq binding '(nil undefined))
+        (cons (key-description target-key) #'ignore)
+      binding)))
+
 ;;;###autoload
 (defun modalka-define-key (actual-key target-key)
-  "Register translation from ACTUAL-KEY to TARGET-KEY."
+  "Register translation from ACTUAL-KEY to TARGET-KEY.
+
+The translation is resolved on every key press, so ACTUAL-KEY runs
+whatever TARGET-KEY is bound to at that moment, prefix keys included."
   (define-key
     modalka-map
     actual-key
-    (defalias (intern (format "modalka-translation-%s-%s"
-                              (base64-encode-string (prin1-to-string actual-key) t)
-                              (base64-encode-string (prin1-to-string target-key) t)))
-      (lambda ()
-        (interactive)
-        (let ((binding (key-binding target-key)))
-          (unless (or (memq binding '(nil undefined))
-                      (keymapp binding))
-            (call-interactively binding)
-            (setq this-command binding))))
-      `(format "This command translates %s into %s."
-               (key-description ,actual-key)
-               (key-description ,target-key)))))
+    `(menu-item ,(key-description target-key)
+                ,target-key
+                :filter modalka--target-binding)))
 
 ;;;###autoload
 (defun modalka-define-kbd (actual-kbd target-kbd)
